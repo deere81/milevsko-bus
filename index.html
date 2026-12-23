@@ -44,6 +44,12 @@
   }
   .cena .rozpis { margin-top: 4px; color: #d6e5f3; }
 
+  .termin {
+    margin: 10px 0; padding: 10px 16px; color: #fff; background: var(--cervena); border-radius: 14px;
+    font-weight: 600; font-size: clamp(13px, 3.9vw, 17px);
+  }
+  .termin strong { display: block; font-size: clamp(20px, 6.3vw, 28px); line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
   .panel { background: var(--plocha); border: 1px solid var(--linka); border-radius: 14px; padding: 16px; }
   label, .popisek { display: block; font-weight: 600; margin-bottom: 6px; }
   input {
@@ -95,6 +101,11 @@
 <main>
   <h1>Autobusem na turnaj do Milevska</h1>
   <p class="tlumeny">Neděle 27. 12. 2026</p>
+
+  <section class="termin">
+    <p id="terminText">Hlasování je možné do 24. 12. 2026 do 11:00</p>
+    <strong id="odpocet" role="timer"></strong>
+  </section>
 
   <section class="cena" aria-live="polite">
     <p>Cena na osobu při aktuálním počtu přihlášených</p>
@@ -151,6 +162,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const MAX_OSOB = 50;
+const TERMIN = Date.parse('2026-12-24T11:00:00+01:00');   // zobrazený termín a odpočet
+const UZAVRENI = Date.parse('2026-12-24T11:30:00+01:00'); // skutečné uzavření formuláře
 let stav = null, heslo = null, upravuji = null, pracuji = false, osob = 1, verze = 0;
 
 const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
@@ -263,7 +276,24 @@ function odhad() {
     : platici ? 'S vámi vyjde cena na ' + naOsobu(platici) + ' na osobu' : '';
 }
 
+function tik() {
+  const ted = Date.now(), s = Math.ceil((TERMIN - ted) / 1000);
+  if (s > 0) {
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    $('odpocet').textContent = 'Zbývá ' + (h ? h + ' h ' : '') + (h || m ? m + ' min ' : '') + s % 60 + ' s';
+  } else if (ted < UZAVRENI) {
+    $('terminText').textContent = 'Termín 24. 12. 2026 v 11:00 vypršel';
+    $('odpocet').textContent = 'Hlasování se uzavírá';
+  } else {
+    $('terminText').textContent = 'Termín byl 24. 12. 2026 do 11:00';
+    $('odpocet').textContent = 'Hlasování je uzavřené';
+  }
+  // Admin může přidávat i po uzavření.
+  $('formular').hidden = ted >= UZAVRENI && !heslo;
+}
+
 function vykresli() {
+  tik();
   if (!stav) return;
   const n = soucet(), t = mistZdarma(), platici = n - t;
   $('volbaTrener').hidden = !stav.umiTrenery;
@@ -328,6 +358,8 @@ const nastavOsob = krokovac($('krokovac'), 1, n => { osob = n; odhad(); });
 
 $('formular').onsubmit = async e => {
   e.preventDefault();
+  tik();
+  if ($('formular').hidden) return;
   $('prijmeni').blur(); // schová klávesnici
   const prijmeni = $('prijmeni').value.trim(), pocet = osob, trener = $('trener').checked;
   if (await odesli({ akce: 'pridat', prijmeni, osob: pocet, trener }, prijmeni + ' – vloženo, ' + ucast(pocet) + '.')) {
@@ -358,6 +390,8 @@ $('smazatVse').onclick = () => {
 };
 $('odhlasit').onclick = () => { heslo = null; upravuji = null; hlaska(''); vykresli(); };
 
+tik();
+setInterval(tik, 1000);
 obnov();
 setInterval(() => { if (!document.hidden) obnov(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) obnov(); });

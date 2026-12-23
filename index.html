@@ -77,6 +77,7 @@
   .radek { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .radek .jmeno { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
   .radek .osob { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cas { font-size: 15px; }
   .akce { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .akce button { flex: 1 1 130px; }
   .uprava { display: grid; gap: 10px; }
@@ -150,6 +151,9 @@ let stav = null, heslo = null, upravuji = null, pracuji = false, osob = 1, verze
 
 const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
 const osobText = n => n + (n === 1 ? ' osoba' : n >= 2 && n <= 4 ? ' osoby' : ' osob');
+const casFormat = new Intl.DateTimeFormat('cs-CZ', {
+  day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Prague'
+});
 const soucet = () => stav.hlasy.reduce((s, h) => s + h.osob, 0);
 // Zaokrouhluje se nahoru na celé koruny, aby se vybrala celá částka.
 const naOsobu = pocet => kc(Math.ceil(stav.castka / pocet));
@@ -265,6 +269,7 @@ function radek(h) {
   const li = el('li'), r = el('div', null, 'radek');
   r.append(el('span', h.prijmeni, 'jmeno'), el('span', osobText(h.osob), 'osob'));
   li.append(r);
+  if (h.cas) li.append(el('div', 'Zapsáno ' + casFormat.format(h.cas), 'cas tlumeny'));
   if (heslo && !upravuji) {
     const a = el('div', null, 'akce');
     a.append(

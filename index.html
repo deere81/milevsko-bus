@@ -165,7 +165,9 @@ const soucet = () => stav.hlasy.reduce((s, h) => s + h.osob, 0);
 const zdarma = h => h.trener ? h.osob : 0;
 const mistZdarma = () => stav.hlasy.reduce((s, h) => s + zdarma(h), 0);
 // Zaokrouhluje se nahoru na celé koruny, aby se vybrala celá částka.
-const naOsobu = pocet => kc(Math.ceil(stav.castka / pocet));
+const cenaOsoby = pocet => Math.ceil(stav.castka / pocet);
+const naOsobu = pocet => kc(cenaOsoby(pocet));
+const cenaPrihlasky = h => h.trener ? 'zdarma' : kc(h.osob * cenaOsoby(soucet() - mistZdarma()));
 
 function el(tag, text, trida) {
   const e = document.createElement(tag);
@@ -284,9 +286,9 @@ function vykresli() {
 
 function radek(h) {
   const li = el('li'), r = el('div', null, 'radek');
-  r.append(el('span', h.prijmeni, 'jmeno'), el('span', ucast(h.osob), 'osob'));
+  r.append(el('span', h.prijmeni, 'jmeno'), el('span', ucast(h.osob) + (h.osob ? ' / ' + cenaPrihlasky(h) : ''), 'osob'));
   li.append(r);
-  if (h.trener) li.append(el('div', 'Trenér' + (h.osob ? ', ' + tvar(h.osob, 'místo', 'místa', 'míst') + ' zdarma' : ''), 'cas'));
+  if (h.trener) li.append(el('div', 'Trenér', 'cas'));
   if (h.cas) li.append(el('div', 'Zapsáno ' + casFormat.format(h.cas), 'cas tlumeny'));
   if (heslo && !upravuji) {
     const a = el('div', null, 'akce');

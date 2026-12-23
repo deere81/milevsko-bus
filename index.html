@@ -44,11 +44,8 @@
   }
   .cena .rozpis { margin-top: 4px; color: #d6e5f3; }
 
-  .termin {
-    margin: 10px 0; padding: 10px 16px; color: #fff; background: var(--cervena); border-radius: 14px;
-    font-weight: 600; font-size: clamp(13px, 3.9vw, 17px);
-  }
-  .termin strong { display: block; font-size: clamp(20px, 6.3vw, 28px); line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .termin { margin: -2px 0 14px; color: var(--cervena); font-weight: 600; font-size: 15px; text-align: center; }
+  .termin span { display: inline-block; font-variant-numeric: tabular-nums; }
 
   .panel { background: var(--plocha); border: 1px solid var(--linka); border-radius: 14px; padding: 16px; }
   label, .popisek { display: block; font-weight: 600; margin-bottom: 6px; }
@@ -102,17 +99,14 @@
   <h1>Autobusem na turnaj do Milevska</h1>
   <p class="tlumeny">Neděle 27. 12. 2026</p>
 
-  <section class="termin">
-    <p id="terminText">Hlasování je možné do 24. 12. 2026 do 11:00</p>
-    <strong id="odpocet" role="timer"></strong>
-  </section>
-
   <section class="cena" aria-live="polite">
     <p>Cena na osobu při aktuálním počtu přihlášených</p>
     <strong id="cena">–</strong>
     <p class="rozpis" id="rozpis">Načítám…</p>
     <p class="rozpis" id="mista" hidden></p>
   </section>
+
+  <p class="termin"><span id="terminText">Hlasování je možné do 24. 12. 2026 do 11:00</span> <span id="odpocet" role="timer"></span></p>
 
   <form class="panel" id="formular">
     <label for="prijmeni">Příjmení</label>

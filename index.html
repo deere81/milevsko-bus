@@ -104,7 +104,7 @@
     <label for="prijmeni">Příjmení</label>
     <input id="prijmeni" maxlength="40" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
     <div class="pocet">
-      <span class="popisek">Počet osob</span>
+      <span class="popisek">Počet osob (0 = nejedeme)</span>
       <div class="krokovac" id="krokovac"></div>
     </div>
     <button class="hlavni" id="vlozit">Vložit</button>
@@ -154,6 +154,7 @@ const osobText = n => n + (n === 1 ? ' osoba' : n >= 2 && n <= 4 ? ' osoby' : ' 
 const casFormat = new Intl.DateTimeFormat('cs-CZ', {
   day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Prague'
 });
+const ucast = n => n ? osobText(n) : 'nejede';
 const soucet = () => stav.hlasy.reduce((s, h) => s + h.osob, 0);
 // Zaokrouhluje se nahoru na celé koruny, aby se vybrala celá částka.
 const naOsobu = pocet => kc(Math.ceil(stav.castka / pocet));
@@ -176,9 +177,9 @@ function krokovac(kam, hodnota, zmena) {
   minus.setAttribute('aria-label', 'Ubrat osobu');
   plus.setAttribute('aria-label', 'Přidat osobu');
   const nastav = n => {
-    hodnota = Math.min(MAX_OSOB, Math.max(1, n));
+    hodnota = Math.min(MAX_OSOB, Math.max(0, n));
     out.textContent = hodnota;
-    minus.disabled = hodnota === 1; plus.disabled = hodnota === MAX_OSOB;
+    minus.disabled = hodnota === 0; plus.disabled = hodnota === MAX_OSOB;
     zmena(hodnota);
   };
   minus.onclick = () => nastav(hodnota - 1);
@@ -245,7 +246,7 @@ async function obnov() {
 }
 
 function odhad() {
-  $('odhad').textContent = stav ? 'S vámi vyjde cena na ' + naOsobu(soucet() + osob) + ' na osobu' : '';
+  $('odhad').textContent = !osob ? 'Zapíšete se jako „nejede“' : stav ? 'S vámi vyjde cena na ' + naOsobu(soucet() + osob) + ' na osobu' : '';
 }
 
 function vykresli() {
@@ -267,7 +268,7 @@ function vykresli() {
 
 function radek(h) {
   const li = el('li'), r = el('div', null, 'radek');
-  r.append(el('span', h.prijmeni, 'jmeno'), el('span', osobText(h.osob), 'osob'));
+  r.append(el('span', h.prijmeni, 'jmeno'), el('span', ucast(h.osob), 'osob'));
   li.append(r);
   if (h.cas) li.append(el('div', 'Zapsáno ' + casFormat.format(h.cas), 'cas tlumeny'));
   if (heslo && !upravuji) {
@@ -275,7 +276,7 @@ function radek(h) {
     a.append(
       tlacitko('Upravit', '', () => { upravuji = h.id; vykresli(); }),
       tlacitko('Smazat', 'nebezpeci', () => {
-        if (confirm('Smazat ' + h.prijmeni + ' (' + osobText(h.osob) + ')?'))
+        if (confirm('Smazat ' + h.prijmeni + ' (' + ucast(h.osob) + ')?'))
           odesli({ akce: 'smazat', heslo, id: h.id }, h.prijmeni + ' – smazáno.');
       }));
     li.append(a);
@@ -307,7 +308,7 @@ $('formular').onsubmit = async e => {
   e.preventDefault();
   $('prijmeni').blur(); // schová klávesnici
   const prijmeni = $('prijmeni').value.trim(), pocet = osob;
-  if (await odesli({ akce: 'pridat', prijmeni, osob: pocet }, prijmeni + ' – vloženo, ' + osobText(pocet) + '.')) {
+  if (await odesli({ akce: 'pridat', prijmeni, osob: pocet }, prijmeni + ' – vloženo, ' + ucast(pocet) + '.')) {
     $('prijmeni').value = ''; nastavOsob(1);
   }
 };

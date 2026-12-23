@@ -65,6 +65,8 @@
   .krokovac button { flex: 1; height: 54px; padding: 0; font-size: 28px; line-height: 1; }
   .krokovac output { flex: 1; text-align: center; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .pocet { margin: 12px 0 14px; }
+  .volba { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 0 10px; touch-action: manipulation; }
+  .volba input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--modra); }
   #vlozit { width: 100%; min-height: 54px; }
   .odhad { margin-top: 10px; text-align: center; font-size: 15px; }
 
@@ -98,15 +100,17 @@
     <p>Cena na osobu při aktuálním počtu přihlášených</p>
     <strong id="cena">–</strong>
     <p class="rozpis" id="rozpis">Načítám…</p>
+    <p class="rozpis" id="mista" hidden></p>
   </section>
 
   <form class="panel" id="formular">
     <label for="prijmeni">Příjmení</label>
     <input id="prijmeni" maxlength="40" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
     <div class="pocet">
-      <span class="popisek">Počet osob (0 = nejedeme)</span>
+      <span class="popisek">Počet osob (0 = busem nejedeme)</span>
       <div class="krokovac" id="krokovac"></div>
     </div>
+    <label class="volba" id="volbaTrener" hidden><input type="checkbox" id="trener"> Trenér (má místo zdarma)</label>
     <button class="hlavni" id="vlozit">Vložit</button>
     <p class="odhad tlumeny" id="odhad"></p>
   </form>
@@ -154,8 +158,12 @@ const osobText = n => n + (n === 1 ? ' osoba' : n >= 2 && n <= 4 ? ' osoby' : ' 
 const casFormat = new Intl.DateTimeFormat('cs-CZ', {
   day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Prague'
 });
-const ucast = n => n ? osobText(n) : 'nejede';
+const ucast = n => n ? osobText(n) : 'nejede busem';
+const tvar = (n, a, b, c) => n + ' ' + (n === 1 ? a : n >= 2 && n <= 4 ? b : c);
 const soucet = () => stav.hlasy.reduce((s, h) => s + h.osob, 0);
+// Trenér má zdarma jen své místo, další osoby v jeho přihlášce platí.
+const zdarma = h => h.trener ? Math.min(1, h.osob) : 0;
+const treneru = () => stav.hlasy.reduce((s, h) => s + zdarma(h), 0);
 // Zaokrouhluje se nahoru na celé koruny, aby se vybrala celá částka.
 const naOsobu = pocet => kc(Math.ceil(stav.castka / pocet));
 
@@ -246,14 +254,22 @@ async function obnov() {
 }
 
 function odhad() {
-  $('odhad').textContent = !osob ? 'Zapíšete se jako „nejede“' : stav ? 'S vámi vyjde cena na ' + naOsobu(soucet() + osob) + ' na osobu' : '';
+  const trener = $('trener').checked;
+  const platici = stav ? soucet() - treneru() + osob - zdarma({ trener, osob }) : 0;
+  $('odhad').textContent = !osob ? 'Zapíšete se jako „nejede busem“'
+    : trener && osob === 1 ? 'Jako trenér máte místo zdarma'
+    : platici ? 'S vámi vyjde cena na ' + naOsobu(platici) + ' na osobu' : '';
 }
 
 function vykresli() {
   if (!stav) return;
-  const n = soucet();
-  $('cena').textContent = n ? naOsobu(n) : '–';
-  $('rozpis').textContent = 'Autobus ' + kc(stav.castka) + (n ? ' : ' + osobText(n) : ', zatím nikdo přihlášený');
+  const n = soucet(), t = treneru(), platici = n - t;
+  $('volbaTrener').hidden = !stav.umiTrenery;
+  $('cena').textContent = platici ? naOsobu(platici) : '–';
+  $('rozpis').textContent = 'Autobus ' + kc(stav.castka) + (!n ? ', zatím nikdo přihlášený'
+    : t ? ' : ' + tvar(platici, 'platící', 'platící', 'platících') : ' : ' + osobText(n));
+  $('mista').hidden = !t;
+  $('mista').textContent = 'Obsazeno ' + tvar(n, 'místo', 'místa', 'míst') + ', z toho ' + tvar(t, 'trenér', 'trenéři', 'trenérů') + ' zdarma';
   $('celkem').textContent = n ? 'celkem ' + osobText(n) : '';
   odhad();
 
@@ -270,6 +286,7 @@ function radek(h) {
   const li = el('li'), r = el('div', null, 'radek');
   r.append(el('span', h.prijmeni, 'jmeno'), el('span', ucast(h.osob), 'osob'));
   li.append(r);
+  if (h.trener) li.append(el('div', 'Trenér' + (h.osob ? ', 1 místo zdarma' : ''), 'cas'));
   if (h.cas) li.append(el('div', 'Zapsáno ' + casFormat.format(h.cas), 'cas tlumeny'));
   if (heslo && !upravuji) {
     const a = el('div', null, 'akce');
@@ -290,13 +307,16 @@ function radekUpravy(h) {
   jmeno.setAttribute('aria-label', 'Příjmení');
   let pocet = h.osob;
   const k = el('div', null, 'krokovac'); krokovac(k, h.osob, x => pocet = x);
+  const volba = el('label', null, 'volba'), trener = el('input');
+  trener.type = 'checkbox'; trener.checked = h.trener;
+  volba.append(trener, 'Trenér (má místo zdarma)'); volba.hidden = !stav.umiTrenery;
   const a = el('div', null, 'akce');
   const uloz = el('button', 'Uložit', 'hlavni');
   a.append(uloz, tlacitko('Zrušit', '', () => { upravuji = null; vykresli(); }));
-  f.append(jmeno, k, a);
+  f.append(jmeno, k, volba, a);
   f.onsubmit = e => {
     e.preventDefault();
-    odesli({ akce: 'upravit', heslo, id: h.id, prijmeni: jmeno.value, osob: pocet }, 'Změna uložena.');
+    odesli({ akce: 'upravit', heslo, id: h.id, prijmeni: jmeno.value, osob: pocet, trener: trener.checked }, 'Změna uložena.');
   };
   li.append(f);
   return li;
@@ -307,11 +327,12 @@ const nastavOsob = krokovac($('krokovac'), 1, n => { osob = n; odhad(); });
 $('formular').onsubmit = async e => {
   e.preventDefault();
   $('prijmeni').blur(); // schová klávesnici
-  const prijmeni = $('prijmeni').value.trim(), pocet = osob;
-  if (await odesli({ akce: 'pridat', prijmeni, osob: pocet }, prijmeni + ' – vloženo, ' + ucast(pocet) + '.')) {
-    $('prijmeni').value = ''; nastavOsob(1);
+  const prijmeni = $('prijmeni').value.trim(), pocet = osob, trener = $('trener').checked;
+  if (await odesli({ akce: 'pridat', prijmeni, osob: pocet, trener }, prijmeni + ' – vloženo, ' + ucast(pocet) + '.')) {
+    $('prijmeni').value = ''; $('trener').checked = false; nastavOsob(1);
   }
 };
+$('trener').onchange = odhad;
 $('otevrit').onclick = () => {
   $('prihlaseni').hidden = !$('prihlaseni').hidden;
   if (!$('prihlaseni').hidden) $('heslo').focus();

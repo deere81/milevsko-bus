@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef4f8">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>Autobus na turnaj – Milevsko 27. 12.</title>
+<script>
+  // SEM vlož adresu webové aplikace z Google Apps Script (končí na /exec)
+  const API_URL = "https://script.google.com/macros/s/AKfycbybZPvHcLrpnSOd7LlYbLnO-75HZFqWlmteHgazWtKthsU9LpZxT07WwTNG9CUuDvpkNw/exec";
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --led: #eef4f8; --plocha: #fff; --text: #10243a; --tlumeny: #51667b;
+    --linka: #cfdce6; --modra: #14508c; --cervena: #c4202f;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--led); color: var(--text);
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 520px; margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  h1 { font-size: clamp(22px, 6.6vw, 30px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 2px; text-wrap: balance; }
+  h2 { font-size: 19px; margin: 0; }
+  p { margin: 0; }
+  .tlumeny { color: var(--tlumeny); }
+
+  .cena {
+    margin: 14px 0; padding: 14px 16px; color: #fff; background: var(--modra);
+    border-radius: 14px; border-bottom: 6px solid var(--cervena);
+  }
+  .cena strong {
+    display: block; font-size: clamp(44px, 14vw, 58px); line-height: 1.05; letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .cena .rozpis { margin-top: 4px; color: #d6e5f3; }
+
+  .panel { background: var(--plocha); border: 1px solid var(--linka); border-radius: 14px; padding: 16px; }
+  label, .popisek { display: block; font-weight: 600; margin-bottom: 6px; }
+  input {
+    width: 100%; height: 50px; padding: 0 14px; font: inherit; color: inherit;
+    background: #fff; border: 1px solid #8fa5b8; border-radius: 10px;
+  }
+  button {
+    font: inherit; font-weight: 600; min-height: 48px;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; padding: 0 16px; cursor: pointer;
+    color: var(--modra); background: #fff; border: 1px solid #8fa5b8; border-radius: 10px;
+  }
+  button.hlavni { color: #fff; background: var(--modra); border-color: var(--modra); }
+  button.nebezpeci { color: var(--cervena); }
+  button:active:not(:disabled) { filter: brightness(.9); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+  .krokovac { display: flex; align-items: center; gap: 8px; }
+  .krokovac button { flex: 1; height: 54px; padding: 0; font-size: 28px; line-height: 1; }
+  .krokovac output { flex: 1; text-align: center; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pocet { margin: 12px 0 14px; }
+  #vlozit { width: 100%; min-height: 54px; }
+  .odhad { margin-top: 10px; text-align: center; font-size: 15px; }
+
+  .hlaska { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: #dff1e4; color: #14502a; }
+  .hlaska.chyba { background: #fbe3e5; color: #8b1420; }
+
+  .seznam { margin-top: 28px; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--linka); }
+  li { padding: 12px 0; border-bottom: 1px solid var(--linka); }
+  .radek { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .radek .jmeno { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+  .radek .osob { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .akce { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .akce button { flex: 1 1 130px; }
+  .uprava { display: grid; gap: 10px; }
+
+  .admin { margin-top: 32px; }
+  .admin form { margin: 14px 0; }
+  .vedle { display: flex; gap: 8px; }
+  .vedle input { flex: 1; min-width: 0; }
+  #otevrit { border: 0; background: none; font-weight: 400; color: var(--tlumeny); text-decoration: underline; padding: 0 12px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Autobusem na turnaj do Milevska</h1>
+  <p class="tlumeny">Neděle 27. 12. 2026</p>
+
+  <section class="cena" aria-live="polite">
+    <p>Cena na osobu</p>
+    <strong id="cena">–</strong>
+    <p class="rozpis" id="rozpis">Načítám…</p>
+  </section>
+
+  <form class="panel" id="formular">
+    <label for="prijmeni">Příjmení</label>
+    <input id="prijmeni" maxlength="40" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
+    <div class="pocet">
+      <span class="popisek">Počet osob</span>
+      <div class="krokovac" id="krokovac"></div>
+    </div>
+    <button class="hlavni" id="vlozit">Vložit</button>
+    <p class="odhad tlumeny" id="odhad"></p>
+  </form>
+  <p class="hlaska" id="hlaska" role="status" hidden></p>
+
+  <section class="seznam">
+    <div class="radek"><h2>Přihlášení</h2><span class="osob tlumeny" id="celkem"></span></div>
+    <ul id="seznam"></ul>
+  </section>
+
+  <section class="admin">
+    <button id="otevrit" type="button">Admin</button>
+    <form class="panel" id="prihlaseni" hidden>
+      <label for="heslo">Heslo</label>
+      <div class="vedle">
+        <input id="heslo" type="password" autocomplete="current-password" required>
+        <button class="hlavni">Přihlásit</button>
+      </div>
+    </form>
+    <div class="panel" id="nastaveni" hidden>
+      <h2>Nastavení</h2>
+      <form id="formCastka">
+        <label for="castka">Celková částka (Kč)</label>
+        <div class="vedle">
+          <input id="castka" inputmode="numeric" required>
+          <button class="hlavni">Uložit</button>
+        </div>
+      </form>
+      <p class="tlumeny">Přihlášené upravíte přímo v seznamu výše.</p>
+      <div class="akce">
+        <button class="nebezpeci" id="smazatVse" type="button">Smazat celé hlasování</button>
+        <button id="odhlasit" type="button">Odhlásit</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX_OSOB = 50;
+let stav = null, heslo = null, upravuji = null, pracuji = false, osob = 1, verze = 0;
+
+const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+const osobText = n => n + (n === 1 ? ' osoba' : n >= 2 && n <= 4 ? ' osoby' : ' osob');
+const soucet = () => stav.hlasy.reduce((s, h) => s + h.osob, 0);
+// Zaokrouhluje se nahoru na celé koruny, aby se vybrala celá částka.
+const naOsobu = pocet => kc(Math.ceil(stav.castka / pocet));
+
+function el(tag, text, trida) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (trida) e.className = trida;
+  return e;
+}
+function tlacitko(text, trida, fce) {
+  const b = el('button', text, trida);
+  b.type = 'button'; b.onclick = fce; b.disabled = pracuji;
+  return b;
+}
+function krokovac(kam, hodnota, zmena) {
+  const out = el('output', hodnota);
+  const minus = el('button', '−'), plus = el('button', '+');
+  minus.type = plus.type = 'button';
+  minus.setAttribute('aria-label', 'Ubrat osobu');
+  plus.setAttribute('aria-label', 'Přidat osobu');
+  const nastav = n => {
+    hodnota = Math.min(MAX_OSOB, Math.max(1, n));
+    out.textContent = hodnota;
+    minus.disabled = hodnota === 1; plus.disabled = hodnota === MAX_OSOB;
+    zmena(hodnota);
+  };
+  minus.onclick = () => nastav(hodnota - 1);
+  plus.onclick = () => nastav(hodnota + 1);
+  kam.replaceChildren(minus, out, plus);
+  nastav(hodnota);
+  return nastav;
+}
+
+function hlaska(text, chyba) {
+  $('hlaska').hidden = !text;
+  $('hlaska').textContent = text || '';
+  $('hlaska').className = 'hlaska' + (chyba ? ' chyba' : '');
+  if (text) $('hlaska').scrollIntoView({ block: 'nearest' });
+}
+
+async function volej(telo) {
+  if (!API_URL) throw new Error('Stránka ještě není propojená s Google tabulkou.');
+  let o;
+  try {
+    // Bez vlastních hlaviček, jinak Apps Script požadavek odmítne (CORS).
+    const r = await fetch(API_URL, telo ? { method: 'POST', body: JSON.stringify(telo) } : { cache: 'no-store' });
+    o = await r.json();
+  } catch {
+    throw new Error('Spojení se nepovedlo. Zkontrolujte seznam a zkuste to znovu.');
+  }
+  if (!o.ok) throw new Error(o.chyba);
+  return o.data;
+}
+
+async function odesli(telo, hotovo) {
+  if (pracuji) return false;
+  pracuji = true; verze++; hlaska(''); zamkni();
+  try {
+    stav = await volej(telo);
+    upravuji = null;
+    if (hotovo) hlaska(hotovo);
+    return true;
+  } catch (e) {
+    hlaska(e.message, true);
+    return false;
+  } finally {
+    pracuji = false; zamkni();
+    if (!upravuji) vykresli();
+  }
+}
+function zamkni() {
+  document.querySelectorAll('#vlozit, #prihlaseni button, #nastaveni button, #seznam .akce button')
+    .forEach(b => b.disabled = pracuji);
+  $('vlozit').textContent = pracuji ? 'Ukládám…' : 'Vložit';
+}
+
+async function obnov() {
+  if (pracuji || upravuji) return;
+  const v = verze;
+  try {
+    const nove = await volej();
+    // Mezitím mohl proběhnout zápis – starší odpověď zahodit.
+    if (v !== verze || pracuji || upravuji) return;
+    stav = nove; vykresli();
+  } catch (e) {
+    if (!stav && v === verze) { $('rozpis').textContent = 'Data se nenačetla'; hlaska(e.message, true); }
+  }
+}
+
+function odhad() {
+  $('odhad').textContent = stav ? 'S vámi vyjde cena na ' + naOsobu(soucet() + osob) + ' na osobu' : '';
+}
+
+function vykresli() {
+  if (!stav) return;
+  const n = soucet();
+  $('cena').textContent = n ? naOsobu(n) : '–';
+  $('rozpis').textContent = 'Autobus ' + kc(stav.castka) + (n ? ' : ' + osobText(n) : ', zatím nikdo přihlášený');
+  $('celkem').textContent = n ? 'celkem ' + osobText(n) : '';
+  odhad();
+
+  $('seznam').replaceChildren(...(stav.hlasy.length
+    ? stav.hlasy.map(h => heslo && upravuji === h.id ? radekUpravy(h) : radek(h))
+    : [el('li', 'Zatím nikdo. Buďte první.', 'tlumeny')]));
+
+  $('otevrit').hidden = !!heslo;
+  $('nastaveni').hidden = !heslo;
+  if (document.activeElement !== $('castka')) $('castka').value = stav.castka;
+}
+
+function radek(h) {
+  const li = el('li'), r = el('div', null, 'radek');
+  r.append(el('span', h.prijmeni, 'jmeno'), el('span', osobText(h.osob), 'osob'));
+  li.append(r);
+  if (heslo && !upravuji) {
+    const a = el('div', null, 'akce');
+    a.append(
+      tlacitko('Upravit', '', () => { upravuji = h.id; vykresli(); }),
+      tlacitko('Smazat', 'nebezpeci', () => {
+        if (confirm('Smazat ' + h.prijmeni + ' (' + osobText(h.osob) + ')?'))
+          odesli({ akce: 'smazat', heslo, id: h.id }, h.prijmeni + ' – smazáno.');
+      }));
+    li.append(a);
+  }
+  return li;
+}
+
+function radekUpravy(h) {
+  const li = el('li'), f = el('form', null, 'uprava');
+  const jmeno = el('input'); jmeno.value = h.prijmeni; jmeno.maxLength = 40; jmeno.required = true;
+  jmeno.setAttribute('aria-label', 'Příjmení');
+  let pocet = h.osob;
+  const k = el('div', null, 'krokovac'); krokovac(k, h.osob, x => pocet = x);
+  const a = el('div', null, 'akce');
+  const uloz = el('button', 'Uložit', 'hlavni');
+  a.append(uloz, tlacitko('Zrušit', '', () => { upravuji = null; vykresli(); }));
+  f.append(jmeno, k, a);
+  f.onsubmit = e => {
+    e.preventDefault();
+    odesli({ akce: 'upravit', heslo, id: h.id, prijmeni: jmeno.value, osob: pocet }, 'Změna uložena.');
+  };
+  li.append(f);
+  return li;
+}
+
+const nastavOsob = krokovac($('krokovac'), 1, n => { osob = n; odhad(); });
+
+$('formular').onsubmit = async e => {
+  e.preventDefault();
+  $('prijmeni').blur(); // schová klávesnici
+  const prijmeni = $('prijmeni').value.trim(), pocet = osob;
+  if (await odesli({ akce: 'pridat', prijmeni, osob: pocet }, prijmeni + ' – vloženo, ' + osobText(pocet) + '.')) {
+    $('prijmeni').value = ''; nastavOsob(1);
+  }
+};
+$('otevrit').onclick = () => {
+  $('prihlaseni').hidden = !$('prihlaseni').hidden;
+  if (!$('prihlaseni').hidden) $('heslo').focus();
+};
+$('prihlaseni').onsubmit = async e => {
+  e.preventDefault();
+  $('heslo').blur();
+  const h = $('heslo').value;
+  if (await odesli({ akce: 'prihlasit', heslo: h }, 'Jste přihlášen jako admin.')) {
+    heslo = h; $('heslo').value = ''; $('prihlaseni').hidden = true; vykresli();
+  }
+};
+$('formCastka').onsubmit = e => {
+  e.preventDefault();
+  $('castka').blur();
+  odesli({ akce: 'castka', heslo, castka: $('castka').value.replace(/\s/g, '') }, 'Částka uložena.');
+};
+$('smazatVse').onclick = () => {
+  if (confirm('Opravdu smazat všechny přihlášené? Nejde to vrátit.'))
+    odesli({ akce: 'smazatVse', heslo }, 'Hlasování smazáno.');
+};
+$('odhlasit').onclick = () => { heslo = null; upravuji = null; hlaska(''); vykresli(); };
+
+obnov();
+setInterval(() => { if (!document.hidden) obnov(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) obnov(); });
+</script>
+</body>
+</html>
